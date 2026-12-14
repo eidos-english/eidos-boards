@@ -14,7 +14,7 @@ window.EIDOS_PAGE={pageContent,SKEL};
 if(typeof document==='undefined'||!document.getElementById('app'))return;
 
 const UNITS=[{lvl:"B1",n:1,t:"Identity, Relationships & Habits",s:"Up",g:"Present Simple vs Continuous · state verbs · verb patterns · narrative tenses",e:"🎈",id:"b1u1",cover:"bg_sky"}];
-const TABS=[{id:'keys',label:'🔑 Teacher keys',sec:0},{id:'l1',label:'Lesson 1',sec:1},{id:'l2',label:'Lesson 2',sec:2},{id:'l3',label:'Lesson 3',sec:3},{id:'l4',label:'Lesson 4',sec:4}];
+const TABS=[{id:'keys',label:'🔑 Teacher keys',sec:0},{id:'l1',label:'Lesson 1',sec:1},{id:'l2',label:'Lesson 2',sec:2},{id:'l3',label:'Lesson 3',sec:3},{id:'l4',label:'Lesson 4',sec:4},{id:'l5',label:'Lesson 5',sec:5}];
 const BW=1600,BH=900,PAD=22,GAP=14;
 const COLORS=['#e63946','#1d4ed8','#15803d','#111111','#f59e0b','#9333ea'];
 const NS='http://www.w3.org/2000/svg';
@@ -159,7 +159,7 @@ function buildBoardShell(){
   for(const k in m.card)st.setProperty('--'+k,m.card[k]);
   $('#stage').style.background=m.stage;
   const tabsEl=$('#tabs');
-  TABS.forEach(t=>{if(t.id==='keys'&&ROLE!=='teacher')return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.label;b.onclick=()=>{if(location.hash!=='#'+unitId+'/'+t.id)location.hash=unitId+'/'+t.id;else{cur=t.id;render()}};tabsEl.append(b)});
+  TABS.forEach(t=>{if((t.id==='keys'&&ROLE!=='teacher')||!U.L[t.sec])return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.label;b.onclick=()=>{if(location.hash!=='#'+unitId+'/'+t.id)location.hash=unitId+'/'+t.id;else{cur=t.id;render()}};tabsEl.append(b)});
   initInk();initCamera();initEdit();refreshRole();$('#freeReset').onclick=freeReset;$('#startBtn').onclick=startLesson;$('#wipeBtn').onclick=wipeAll;initLive();
   new ResizeObserver(fit).observe($('#stage'));
 }
@@ -217,7 +217,8 @@ function render(){
   if(!U)return;
   const us=unitState();inkLoad();camReset(false);
   const board=$('#board');board.innerHTML='';select(null);const frb=$('#freeReset');if(frb)frb.hidden=true;
-  const tab=TABS.find(t=>t.id===cur),les=LESSONS()[tab.sec];
+  let tab=TABS.find(t=>t.id===cur&&U.L[t.sec]);if(!tab){tab=TABS[1];cur=tab.id}
+  const les=LESSONS()[tab.sec];
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===cur));
   const scene=document.createElement('div');scene.className='scene';board.append(scene);
   const bgUrl=us.bg[cur]?FILE('pics/'+us.bg[cur]+'.png'):(U.BGS[cur]?A(U.BGS[cur]):null);
