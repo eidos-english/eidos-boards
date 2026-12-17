@@ -72,7 +72,11 @@ const fail=(el,t)=>{el.textContent=t;el.hidden=false};
     catch(x){say('Не вдалося імпортувати'+(x&&x.code?' ('+x.code+')':'')+'. Перевірте, що правила Firebase оновлено, і спробуйте ще раз.',1)}
     $('#importLbl').style.pointerEvents=''};
   const keys={};
-  async function keyOf(id){if(keys[id])return keys[id];const s=await F.getDoc(F.doc(db,'lessons',id,'private','key'));return keys[id]=s.exists()?s.data().k:''}
+  async function keyOf(id){if(keys[id])return keys[id];const ref=F.doc(db,'lessons',id,'private','key');const s=await F.getDoc(ref);
+    let k=s.exists()?s.data().k:'';
+    /* a lesson without a teacher key would give a teacher link that opens as a student: make the key now */
+    if(!k){k=rnd(20);try{await F.setDoc(ref,{k})}catch(e){return ''}}
+    return keys[id]=k}
   async function render(ls){
     const list=$('#list');list.innerHTML='';
     if(!ls.length){const p=document.createElement('p');p.className='msg';p.textContent='Уроків ще немає. Створіть перший угорі.';list.append(p);return}
