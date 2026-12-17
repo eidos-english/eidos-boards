@@ -159,7 +159,7 @@ function buildBoardShell(){
   for(const k in m.card)st.setProperty('--'+k,m.card[k]);
   $('#stage').style.background=m.stage;
   const tabsEl=$('#tabs');
-  TABS.forEach(t=>{if((t.id==='keys'&&ROLE!=='teacher')||!U.L[t.sec])return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.label;b.onclick=()=>{if(location.hash!=='#'+unitId+'/'+t.id)location.hash=unitId+'/'+t.id;else{cur=t.id;render()}};tabsEl.append(b)});
+  TABS.forEach(t=>{if((t.id==='keys'&&ROLE!=='teacher')||!U.L[t.sec])return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=(U.TABS&&U.TABS[t.id])||t.label;b.onclick=()=>{if(location.hash!=='#'+unitId+'/'+t.id)location.hash=unitId+'/'+t.id;else{cur=t.id;render()}};tabsEl.append(b)});
   initInk();initCamera();initEdit();refreshRole();$('#freeReset').onclick=freeReset;$('#startBtn').onclick=startLesson;$('#wipeBtn').onclick=wipeAll;initLive();
   new ResizeObserver(fit).observe($('#stage'));
 }
@@ -211,7 +211,8 @@ function gridLayout(dims,side){side=side||0;const avail=BH-2*PAD,maxW=Math.max(.
 function charFor(tab,les,i){if(U.meta.grid){const sk=((U.meta.side||{}).chars||{})[tab.id],pool=U.POOL.filter(k=>k!==sk);if(!pool.length)return null;
     const n=les.length,m=Math.min(pool.length,n);for(let j=0;j<m;j++)if(Math.round(j*(n-1)/Math.max(1,m-1))===i)return pool[(j+tab.sec)%pool.length];return null}
   if(tab.id==='keys'||les[i][0]==='t'||!U.POOL.length)return null;let n=0;for(let j=0;j<i;j++)if(les[j][0]!=='t')n++;return U.POOL[(n+tab.sec*3)%U.POOL.length]}
-const LESSONS=()=>U.L.map(([t,rs])=>{let k=0;rs.forEach(c=>{if(c[0]==='x')c.ex=++k});return {title:t,cards:rs}});
+/* exercise numbers start again in each lesson, or run through the whole unit when meta.exGlobal is set */
+const LESSONS=()=>{let g=0;return U.L.map(([t,rs])=>{let k=0;rs.forEach(c=>{if(c[0]==='x'){k++;g++;c.ex=U.meta.exGlobal?g:k}});return {title:t,cards:rs}})};
 
 function render(){
   if(!U)return;
@@ -220,6 +221,7 @@ function render(){
   let tab=TABS.find(t=>t.id===cur&&U.L[t.sec]);if(!tab){tab=TABS[1];cur=tab.id}
   const les=LESSONS()[tab.sec];
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===cur));
+  const th=(U.THEMES||{})[cur]||U.meta.card;for(const k in th)app.style.setProperty('--'+k,th[k]);   // optional colours for each tab
   const scene=document.createElement('div');scene.className='scene';board.append(scene);
   const bgUrl=us.bg[cur]?FILE('pics/'+us.bg[cur]+'.png'):(U.BGS[cur]?A(U.BGS[cur]):null);
   if(bgUrl){const im=document.createElement('img');im.className='bg';im.alt='';im.src=bgUrl;if(cur==='keys'&&!us.bg[cur])im.style.filter=U.meta.keysFilter;scene.append(im);
