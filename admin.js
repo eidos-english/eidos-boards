@@ -74,7 +74,9 @@ const fail=(el,t)=>{el.textContent=t;el.hidden=false};
   const keys={};
   async function keyOf(id){if(keys[id])return keys[id];const ref=F.doc(db,'lessons',id,'private','key');const s=await F.getDoc(ref);
     let k=s.exists()?s.data().k:'';
-    /* a lesson without a teacher key would give a teacher link that opens as a student: make the key now */
+    /* a lesson being created right now: its key is still on its way to the server */
+    if(!k){try{await F.waitForPendingWrites(db)}catch(e){}if(keys[id])return keys[id];const s2=await F.getDoc(ref);k=s2.exists()?s2.data().k:''}
+    /* an older lesson that has no teacher key at all: make one, or its teacher link would open as a student */
     if(!k){k=rnd(20);try{await F.setDoc(ref,{k})}catch(e){return ''}}
     return keys[id]=k}
   async function render(ls){
@@ -103,9 +105,10 @@ const fail=(el,t)=>{el.textContent=t;el.hidden=false};
   }
   $('#newBtn').onclick=async()=>{const u=auth.currentUser;if(!u)return;$('#newErr').hidden=true;const btn=$('#newBtn');btn.disabled=true;
     const id=rnd(16),k=rnd(20),unit=$('#unit').value;
+    keys[id]=k;   // known before the list redraws, so the teacher link has its key at once
     try{const b=F.writeBatch(db);
       b.set(F.doc(db,'lessons',id),{name:$('#name').value.trim().slice(0,80),unit,title:UNITS[unit],owner:u.uid,created:Date.now()});
-      b.set(F.doc(db,'lessons',id,'private','key'),{k});await b.commit();keys[id]=k;$('#name').value=''}
-    catch(e){fail($('#newErr'),e&&e.code==='permission-denied'?'Цей акаунт не має права створювати уроки.':'Не вдалося створити урок.')}
+      b.set(F.doc(db,'lessons',id,'private','key'),{k});await b.commit();$('#name').value=''}
+    catch(e){delete keys[id];fail($('#newErr'),e&&e.code==='permission-denied'?'Цей акаунт не має права створювати уроки.':'Не вдалося створити урок.')}
     btn.disabled=false};
 })().catch(e=>fail($('#fatal'),'Не вдалося завантажити сторінку. Перевірте інтернет і оновіть.'));
